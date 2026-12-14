@@ -1,0 +1,18 @@
+{
+  "name": "lenspoke",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "lenspoke": "bin/lenspoke.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
