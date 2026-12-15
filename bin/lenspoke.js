@@ -170,6 +170,7 @@ main(process.argv.slice(2)).catch((e) => {
   process.exitCode = 1;
 });
 
+let closing = false;
 async function browse(url, task) {
   const browser = await chromium.launch({
     channel: "chrome",
@@ -190,6 +191,10 @@ async function browse(url, task) {
     });
     const page = await ctx.newPage();
     page.on("popup", (popup) => popup.close().catch(() => {}));
+    page.on("crash", () => console.error("Stránka spadla (crash)."));
+    browser.on("disconnected", () => {
+      if (!closing) console.error("Prohlížeč se nečekaně zavřel (okno zavřeno nebo pád Chrome).");
+    });
     const history = [],
       notes = [];
     let lastStatus = 0;
@@ -392,6 +397,7 @@ async function browse(url, task) {
     }
     throw Error("Limit kroků. " + notes.join("\n"));
   } finally {
+    closing = true;
     await browser.close();
   }
 }
