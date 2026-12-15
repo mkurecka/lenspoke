@@ -47,7 +47,7 @@ export LENSPOKE_MODEL='replace-with-the-loaded-model-id'
 | Image | Vision with JPEG data URLs in image_url messages | Qwen2.5-VL, Gemma 3 4B, Inkling 2 Mini with projector |
 | Video | Multiple images per message and enough context for the transcript | A vision model above with multi-image support |
 
-Tested locally with Inkling 2 Mini on llama.cpp. Other models are candidates. Compatibility depends on the server, quantization and chat template. Use a local model with cloud routing disabled. A loopback address alone cannot prevent a server from forwarding requests.
+Tested locally with Inkling 2 Mini and Qwen4-35B-A3B (UD-Q3_K_XL) on llama.cpp; Qwen finished multi-step shop searches more reliably. Other models are candidates. Compatibility depends on the server, quantization and chat template. Use a local model with cloud routing disabled. A loopback address alone cannot prevent a server from forwarding requests.
 
 ## Claude Code, Codex and other agents
 

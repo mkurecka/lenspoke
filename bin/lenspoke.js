@@ -284,7 +284,18 @@ async function browse(url, task) {
         };
       });
       snap.links.forEach((l) => (l.href = core.resultHref(l.href)));
-      if (snap.challenge || ([401, 403, 429].includes(lastStatus) && snap.text.length < 1500))
+      // captcha iframe na plné stránce (reCAPTCHA u formuláře) není blok; blok je stránka skoro bez textu
+      const blocked =
+        (snap.challenge || [401, 403, 429].includes(lastStatus)) && snap.text.length < 1500;
+      if (blocked && history.length) {
+        const host = new URL(snap.url).hostname;
+        console.error(`${host} blokuje roboty, vracím se.`);
+        history.push(`CHYBA: ${host} blokuje roboty — tam nechoď, použij jiný zdroj nebo dej done s tím, co víš`);
+        lastStatus = 0;
+        await page.goBack({ waitUntil: "domcontentloaded" }).catch(() => {});
+        continue;
+      }
+      if (blocked)
         throw Error(
           `Web ${new URL(snap.url).hostname} nás zablokoval antibotem (HTTP ${lastStatus}). Zkus jiný web nebo začni hledáním bez URL.`,
         );
