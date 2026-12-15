@@ -136,7 +136,8 @@ const SYSTEM = [
   '{"action":"scroll","direction":"down"} loads more of the page; {"action":"back"};',
   '{"action":"note","text":"..."} saves facts (numbers, names, URLs) before leaving a page;',
   '{"action":"done","text":"..."} gives the final answer.',
-  "Use only observed facts. Answer in the language of the task. If information is missing say so. Finish as soon as possible.",
+  "If a shop's own search or category does not show the item, do not give up yet: run search with the site name, e.g. \"alza.cz Raspberry Pi 5 8GB\" (shop search often hides unavailable items).",
+  "Use only observed facts. Answer in the language of the task. If information is still missing say so. Finish as soon as possible.",
 ].join(" ");
 function buildMessages({ task, notes = [], history = [], page, stepsLeft }) {
   const hist =
