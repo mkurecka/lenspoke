@@ -42,6 +42,9 @@ async function ask(messages, schema, maxTokens = 1800) {
   });
   if (!res.ok) throw Error((await res.text()).slice(0, 400));
   const choice = (await res.json()).choices[0];
+  // Qwen4 s reasoning_effort low dává odpověď občas jen do reasoning_content
+  if (!choice.message.content?.trim() && choice.finish_reason !== "length")
+    choice.message.content = choice.message.reasoning_content || "";
   if (!choice.message.content?.trim() || choice.finish_reason === "length")
     throw Object.assign(Error("Model output incomplete."), {
       code: "INCOMPLETE",
