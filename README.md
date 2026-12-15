@@ -27,6 +27,7 @@ For vision, load the matching projector if required by the model. The default AP
 
 ```sh
 lenspoke web https://books.toscrape.com/ 'Open Travel and find the price of the first book.'
+lenspoke web 'Kolik stojí Raspberry Pi 5 8GB na alza.cz?'   # no URL: starts with a web search
 lenspoke image ./photo.jpg 'Describe the composition.'
 lenspoke video ./clip.mp4 'What changes between the opening and closing shots?'
 ```
@@ -68,7 +69,7 @@ To uninstall, remove only the symlinks created by setup at `~/.agents/skills/len
 
 ## Limits and privacy
 
-- Web opens a temporary Chrome profile for up to 12 steps. It can follow visible links, expand details, scroll, go back and take notes. It filters requests to GET and HEAD and blocks common private addresses. Use public sites only. These filters cannot guarantee isolation or prevent all side effects. Sites receive browser traffic.
+- Web opens a temporary Chrome profile for up to 20 steps. It can follow links, type into text and search fields (Enter submits; POST navigations stay blocked), run a web search, expand details, scroll, go back and take notes. Web search opens DuckDuckGo HTML results in the same browser; set `LENSPOKE_SEARCH_URL` to another public template with `{q}`. Sites with hard bot protection (for example DataDome on allegro.cz) block the browser outright and Lenspoke stops with a message. It filters requests to GET and HEAD and blocks common private addresses. Use public sites only. These filters cannot guarantee isolation or prevent all side effects. Sites receive browser traffic.
 - Video uses up to eight sampled frames. Brief events can be missed. For offline speech install faster-whisper in a Python environment, cache its base model beforehand and set `LENSPOKE_PYTHON` to that interpreter. The default is python3. Only the first 12,000 transcript characters are included. Missing transcription produces a warning.
 - Use trusted local files. Answers go to stdout, progress and warnings to stderr. Some diagnostics are in Czech. Set `LENSPOKE_DEBUG=1` to print page snapshots, which may contain sensitive text.
 - A generation limit can produce a partial answer. Check important claims against the source.

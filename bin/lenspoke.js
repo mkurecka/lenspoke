@@ -16,7 +16,7 @@ function run(cmd, args) {
   });
 }
 
-async function ask(messages, schema) {
+async function ask(messages, schema, maxTokens = 1800) {
   const res = await fetch(endpoint + "/chat/completions", {
     method: "POST",
     redirect: "error",
@@ -33,7 +33,7 @@ async function ask(messages, schema) {
             dry_multiplier: 0.8,
           }
         : {}),
-      max_tokens: 1800,
+      max_tokens: maxTokens,
       response_format: schema && {
         type: "json_schema",
         json_schema: { name: "step", schema },
@@ -142,7 +142,7 @@ for s in segments:
 async function main([mode, source, ...words]) {
   if (mode === "setup") return install(source);
   if (!mode || ["-h", "--help"].includes(mode)) {
-    console.log(`lenspoke web URL "task"
+    console.log(`lenspoke web [URL] "task"   (without URL it starts with a web search)
 lenspoke image FILE [question]
 lenspoke video FILE [question]
 lenspoke setup [all|claude|codex]`);
@@ -150,6 +150,10 @@ lenspoke setup [all|claude|codex]`);
   }
   if (!["web", "image", "video"].includes(mode) || !source)
     throw Error("See lenspoke --help");
+  if (mode === "web" && !/^https?:\/\//i.test(source)) {
+    words = [source, ...words];
+    source = core.searchURL(source);
+  }
   const task =
     words.join(" ") || "Summarize the content and important details.";
   if (mode === "web" && !core.urlAllowed(source).ok)
@@ -167,7 +171,12 @@ main(process.argv.slice(2)).catch((e) => {
 });
 
 async function browse(url, task) {
-  const browser = await chromium.launch({ channel: "chrome", headless: false });
+  const browser = await chromium.launch({
+    channel: "chrome",
+    headless: false,
+    ignoreDefaultArgs: ["--enable-automation"],
+    args: ["--disable-blink-features=AutomationControlled"],
+  });
   try {
     const ctx = await browser.newContext({
       serviceWorkers: "block",
@@ -183,8 +192,14 @@ async function browse(url, task) {
     page.on("popup", (popup) => popup.close().catch(() => {}));
     const history = [],
       notes = [];
-    const goto = (dest) =>
-      page.goto(dest, { waitUntil: "domcontentloaded", timeout: 30000 });
+    let lastStatus = 0;
+    const goto = async (dest) => {
+      const res = await page.goto(dest, {
+        waitUntil: "domcontentloaded",
+        timeout: 30000,
+      });
+      lastStatus = res?.status() || 0;
+    };
     await goto(url);
     for (let left = core.DEFAULT_STEPS; left > 0; left--) {
       await page.waitForTimeout(600);
@@ -200,45 +215,83 @@ async function browse(url, task) {
           ),
       );
       const snap = await page.evaluate(() => {
-        const elements = [...document.querySelectorAll("a[href]")]
-          .filter((a) => {
-            const r = a.getBoundingClientRect();
-            return r.width && r.height && r.bottom > 0 && r.top < innerHeight;
-          })
-          .slice(0, 150);
-        const lines = [...document.querySelectorAll("body *")]
-          .filter((el) => {
-            const r = el.getBoundingClientRect();
-            return r.width && r.height && r.bottom > 0 && r.top < innerHeight;
-          })
-          .flatMap((el) =>
-            [...el.childNodes]
-              .filter((n) => n.nodeType === 3)
-              .map((n) => n.textContent.trim()),
-          )
-          .filter(Boolean);
+        // Clean DOM methods from a fresh frame: some shops patch querySelectorAll to spot bots.
+        const frame = document.createElement("iframe");
+        document.documentElement.appendChild(frame);
+        const qsa = frame.contentWindow.Document.prototype.querySelectorAll;
+        const eqsa = frame.contentWindow.Element.prototype.querySelectorAll;
+        frame.remove();
+        const all = (root, sel) =>
+          [...(root === document ? qsa : eqsa).call(root, sel)];
+        const shown = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        };
+        const main =
+          all(document, "main,[role=main],#content,#main")[0] || null;
+        const seen = new Set();
+        const links = [
+          ...(main ? all(main, "a[href]") : []),
+          ...all(document, "a[href]"),
+        ]
+          .filter((a) => shown(a) && !seen.has(a.href) && seen.add(a.href))
+          .slice(0, 150)
+          .map((a) => ({
+            href: a.href,
+            text: a.innerText || a.getAttribute("aria-label") || a.title,
+          }));
+        all(document, "[data-lp-input]").forEach((n) =>
+          n.removeAttribute("data-lp-input"),
+        );
+        const inputs = all(
+          document,
+          "input:not([type]),input[type=search],input[type=text],textarea",
+        )
+          .filter((n) => shown(n) && !n.disabled && !n.readOnly)
+          .filter((n) => !/pass|mail|card|phone|tel/i.test(n.name + n.id + n.autocomplete))
+          .slice(0, 10)
+          .map((n, i) => {
+            n.setAttribute("data-lp-input", String(i + 1));
+            const label =
+              n.getAttribute("aria-label") ||
+              n.placeholder ||
+              n.labels?.[0]?.innerText ||
+              n.name ||
+              n.type;
+            const search =
+              n.type === "search" ||
+              /search|hled|query|^q$/i.test(label + n.name + n.id);
+            return { label: (search ? "hledání: " : "") + label, value: n.value };
+          });
         const max = document.documentElement.scrollHeight - innerHeight;
+        const root = main && main.innerText.length > 500 ? main : document.body;
         return {
           url: location.href,
           title: document.title,
-          text: lines.join("\n").slice(0, 12000),
+          text: root.innerText.slice(0, 40000),
           scrollPct: max > 0 ? Math.round((scrollY / max) * 100) : 0,
           atBottom: scrollY >= max - 2,
-          links: elements.map((a) => ({
-            href: a.href,
-            text: a.innerText || a.getAttribute("aria-label"),
-          })),
+          links,
+          inputs,
+          challenge: all(document, "iframe").some((f) =>
+            /captcha-delivery|challenges\.cloudflare|hcaptcha|recaptcha\/api2\/bframe/.test(f.src),
+          ),
         };
       });
+      snap.links.forEach((l) => (l.href = core.resultHref(l.href)));
+      if (snap.challenge || ([401, 403, 429].includes(lastStatus) && snap.text.length < 1500))
+        throw Error(
+          `Web ${new URL(snap.url).hostname} nás zablokoval antibotem (HTTP ${lastStatus}). Zkus jiný web nebo začni hledáním bez URL.`,
+        );
       if (core.looksBlocked(snap.text)) throw Error("Web hlásí blokaci.");
       console.error(snap.url, snap.title);
       if (process.env.LENSPOKE_DEBUG)
-        console.error(core.renderPage(snap, 6500));
+        console.error(core.renderPage(snap, 16000));
       const messages = core.buildMessages({
         task,
         history,
         notes,
-        page: core.renderPage(snap, 6500),
+        page: core.renderPage(snap, 16000),
         stepsLeft: left,
       });
       messages[0].content +=
@@ -254,7 +307,18 @@ async function browse(url, task) {
       }
       let raw;
       try {
-        raw = core.parseStep(await ask(messages, schema));
+        raw = core.parseStep(
+          await ask(messages, schema).catch((error) => {
+            if (error.code !== "INCOMPLETE") throw error;
+            console.error("Limit generování, zkouším krok znovu s kratší stránkou.");
+            const short = structuredClone(messages);
+            short[1].content = short[1].content.replace(
+              core.renderPage(snap, 16000),
+              core.renderPage(snap, 7000),
+            );
+            return ask(short, schema, 2500);
+          }),
+        );
       } catch (error) {
         if (error.code !== "INCOMPLETE") throw error;
         console.error(
@@ -292,11 +356,31 @@ async function browse(url, task) {
         history.push(step.error);
         continue;
       }
-      const log = step.action + " " + (step.url || step.direction || "");
+      const log =
+        step.action +
+        " " +
+        (step.action === "type"
+          ? `{${step.id}} „${step.text}“`
+          : step.action === "search"
+            ? `„${step.text}“`
+            : step.url || step.direction || "");
       console.error(log);
       history.push(log);
       if (step.action === "done") return step.text + "\n" + snap.url;
+      if (step.action === "type") {
+        const field = page.locator(`[data-lp-input="${step.id}"]`);
+        await field.fill(step.text, { timeout: 4000 });
+        await Promise.all([
+          page.waitForLoadState("domcontentloaded").catch(() => {}),
+          field.press("Enter", { timeout: 4000 }),
+        ]);
+        await page.waitForTimeout(1500);
+        lastStatus = 0;
+        if (page.url() === snap.url)
+          history.push("(adresa se nezměnila — zkontroluj, jestli se ukázaly výsledky)");
+      }
       if (step.action === "note") notes.push(step.text);
+      if (step.action === "back") lastStatus = 0;
       if (step.action === "back")
         await page.goBack({ waitUntil: "domcontentloaded" });
       if (step.action === "scroll")

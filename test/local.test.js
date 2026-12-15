@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { localURL, selectModel } from "../model.js";
 import { install } from "../agents.js";
-import { validateStep, urlAllowed } from "../core.js";
+import { validateStep, urlAllowed, searchURL, resultHref } from "../core.js";
 
 test("inference stays on loopback", () => {
   assert.equal(
@@ -45,4 +45,23 @@ test("skill installation is repeatable and preserves existing directories", (t) 
   const other = join(home, "other");
   mkdirSync(join(other, ".agents/skills/lenspoke"), { recursive: true });
   assert.throws(() => install("codex", other));
+});
+test("type needs an observed field and text", () => {
+  const snap = { inputs: [{ label: "hledání: Hledat" }] };
+  assert.deepEqual(validateStep({ action: "type", id: 1, text: " Duna " }, snap), {
+    ok: true, action: "type", id: 1, text: "Duna", label: "hledání: Hledat",
+  });
+  assert.equal(validateStep({ action: "type", id: 2, text: "x" }, snap).ok, false);
+  assert.equal(validateStep({ action: "type", id: 1 }, snap).ok, false);
+});
+test("search builds a public results URL and unwraps result links", () => {
+  const step = validateStep({ action: "search", text: "Duna cena" }, {});
+  assert.equal(step.ok, true);
+  assert.match(step.url, /^https:\/\/html\.duckduckgo\.com\/html\/\?q=Duna%20cena/);
+  assert.equal(searchURL("a b", "https://example.org/s?q={q}"), "https://example.org/s?q=a%20b");
+  assert.equal(validateStep({ action: "search", text: "" }, {}).ok, false);
+  assert.equal(
+    resultHref("https://duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fx&rut=1"),
+    "https://example.org/x",
+  );
 });
