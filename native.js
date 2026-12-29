@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,12 @@ export const EXTENSION_ID = "agddfmaaiincehcjhjkigkbpogphnbhm";
 
 const quote = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
 
+// Homebrew deletes the versioned Cellar folder on upgrade, its opt link stays.
+export function stableNode(path = process.execPath, exists = existsSync) {
+  const linked = path.replace(/\/Cellar\/([^/]+)\/[^/]+\//, "/opt/$1/");
+  return exists(linked) ? linked : path;
+}
+
 export function installExtension(
   dir = join(homedir(), "Library/Application Support/Google/Chrome/NativeMessagingHosts"),
 ) {
@@ -18,7 +24,7 @@ export function installExtension(
   const script = fileURLToPath(new URL("./bin/lenspoke-host.js", import.meta.url));
   // Chrome starts the host with a bare PATH, so node needs its full path.
   const env = process.env.LENSPOKE_HOME ? `LENSPOKE_HOME=${quote(HOME)} ` : "";
-  writeFileSync(wrapper, `#!/bin/sh\n${env}exec ${quote(process.execPath)} ${quote(script)}\n`);
+  writeFileSync(wrapper, `#!/bin/sh\n${env}exec ${quote(stableNode())} ${quote(script)}\n`);
   chmodSync(wrapper, 0o755);
   mkdirSync(dir, { recursive: true });
   writeFileSync(
