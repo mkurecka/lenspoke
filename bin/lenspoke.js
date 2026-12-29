@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import * as core from "../core.js";
-import { localURL, selectModel } from "../model.js";
+import { chat, connect } from "../model.js";
+import { fillInBrowser, showProfile } from "../fill-browser.js";
+import { installExtension } from "../native.js";
 import { install } from "../agents.js";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
@@ -16,41 +18,8 @@ function run(cmd, args) {
   });
 }
 
-async function ask(messages, schema, maxTokens = 1800) {
-  const res = await fetch(endpoint + "/chat/completions", {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(240000),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature: 0.2,
-      ...(/inkling/i.test(model)
-        ? {
-            reasoning_effort: "low",
-            thinking_budget_tokens: 300,
-            dry_multiplier: 0.8,
-          }
-        : {}),
-      max_tokens: maxTokens,
-      response_format: schema && {
-        type: "json_schema",
-        json_schema: { name: "step", schema },
-      },
-    }),
-  });
-  if (!res.ok) throw Error((await res.text()).slice(0, 400));
-  const choice = (await res.json()).choices[0];
-  // Qwen4 s reasoning_effort low dává odpověď občas jen do reasoning_content
-  if (!choice.message.content?.trim() && choice.finish_reason !== "length")
-    choice.message.content = choice.message.reasoning_content || "";
-  if (!choice.message.content?.trim() || choice.finish_reason === "length")
-    throw Object.assign(Error("Model output incomplete."), {
-      code: "INCOMPLETE",
-    });
-  return choice.message.content.trim();
-}
+const ask = (messages, schema, maxTokens) =>
+  chat(endpoint, model, messages, schema, maxTokens);
 
 function media(mode, file, task) {
   file = resolve(file);
@@ -143,12 +112,18 @@ for s in segments:
 }
 
 async function main([mode, source, ...words]) {
+  if (mode === "setup" && source === "extension") return installExtension();
   if (mode === "setup") return install(source);
+  if (mode === "profile") return showProfile();
+  if (mode === "fill") return fillInBrowser([source, ...words]);
   if (!mode || ["-h", "--help"].includes(mode)) {
     console.log(`lenspoke web [URL] "task"   (without URL it starts with a web search)
 lenspoke image FILE [question]
 lenspoke video FILE [question]
-lenspoke setup [all|claude|codex]`);
+lenspoke fill URL ["instruction"] [--shot FILE] [--close]   fill a form from your profile, never submits
+lenspoke profile   show which profile fields are filled in
+lenspoke setup [all|claude|codex]
+lenspoke setup extension   button in your own Chrome`);
     return;
   }
   if (!["web", "image", "video"].includes(mode) || !source)
@@ -161,8 +136,7 @@ lenspoke setup [all|claude|codex]`);
     words.join(" ") || "Summarize the content and important details.";
   if (mode === "web" && !core.urlAllowed(source).ok)
     throw Error("Expected a public HTTP(S) URL");
-  endpoint = localURL(process.env.LENSPOKE_BASE_URL);
-  model = await selectModel(endpoint, process.env.LENSPOKE_MODEL);
+  ({ endpoint, model } = await connect());
   console.error(model.split("/").pop());
   console.log(
     await (mode === "web" ? browse(source, task) : media(mode, source, task)),

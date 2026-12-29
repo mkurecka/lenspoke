@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Lenspoke – vyplnit formulář",
+  "description": "Vyplní formulář z tvých údajů pomocí modelu v tomto Macu. Nic neodesílá.",
+  "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv9nbmq8c8uRsKcHH73XEEiTnbz221YavAp8efathMqDLme+sUQ7cqDSF2+CHVWWfGGwJpMEUDotQfaxGRAihDdXn9M84bIModEGnIzR7MgLUk+GmGrBtCOU+euioIcuQz86v0xvcdzPU9KIvApcPdljUfrq2cO/m2+2f9bCzOHFB31y7Ez3bhPk6DH4Zg5JKmGX/NarEnqI9iGy2ovCIbyC7zaBDfVXqoHHlnFg7TBlORGB3vKhAMfwOPHbY8lxSC76pc4NSSsV2rai9k0k/4927C2hyH/RYerEhz1iBpV1UBH0zo92cPsJex8Fz9KywvvhsPj6wvU9yqNaXVy/YbQIDAQAB",
+  "minimum_chrome_version": "121",
+  "permissions": ["activeTab", "scripting", "nativeMessaging", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Vyplnit formulář" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+F" } }
+  }
+}

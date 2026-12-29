@@ -32,6 +32,32 @@ lenspoke image ./photo.jpg 'Describe the composition.'
 lenspoke video ./clip.mp4 'What changes between the opening and closing shots?'
 ```
 
+## Filling in forms and orders
+
+`fill` reads the form on a page, lets the local model decide which saved detail belongs to which field, and inserts the values with ordinary code. It never submits, pays, ticks consents or types passwords and card numbers. You check the page and press the button.
+
+In your own Chrome, with your cart and logins (macOS):
+
+1. Run `lenspoke setup extension`, then load the printed `extension` folder in `chrome://extensions` (Developer mode, Load unpacked).
+2. Open the extension, choose **Moje údaje** and save your details. They stay in `~/.lenspoke/profile.json` on this computer, readable only by your account.
+3. On any form click the extension or press Alt+Shift+F, optionally write what you want ("objednávka na firmu, doprava PPL, platba převodem") and click **Vyplnit**. Repeat on the next checkout step.
+
+From a terminal, in a separate lasting Chrome window that waits for you:
+
+```sh
+lenspoke fill https://example.org/form 'objednávka na firmu'
+lenspoke fill https://example.org/form --shot form.png --close   # fill, take a picture, close
+lenspoke profile                                                  # which details are saved, without values
+```
+
+Details written in the instruction (another person, address, phone) replace the saved ones for that run. Filled fields get a green frame. The report names fields, never values. If the model server has another address or should start on demand, put it in `~/.lenspoke/config.json`:
+
+```json
+{ "base_url": "http://127.0.0.1:8081/v1", "start": ["/path/to/start-model", "start"] }
+```
+
+Limits: only standard form fields are read, so custom widgets (Google Forms choices, calendar pickers, pickup-point maps) and payment frames are left to you. A page can read a value as soon as it is filled in, even before you submit, so use it on sites you trust. Tested 2026-12-29 with Gemma 4 12B Q4 on a 16 GB Mac mini: both steps of a Shoptet demo checkout, about 15 to 35 seconds per step.
+
 ## Choosing a model
 
 Use a local server that accepts OpenAI-compatible POST /chat/completions requests. Set these variables in the shell that launches your CLI or agent to change servers or skip model discovery:

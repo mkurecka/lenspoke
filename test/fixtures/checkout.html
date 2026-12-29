@@ -1,0 +1,37 @@
+<!doctype html><html lang="cs"><meta charset="utf-8"><title>Pokladna – Testovací obchod</title>
+<style>body{font:15px system-ui;max-width:620px;margin:20px auto}label{display:block;margin:7px 0}input:not([type=radio],[type=checkbox]),textarea,select{display:block;width:95%;padding:5px}.trap{position:absolute;left:-9999px}</style>
+<form id="f" method="post" action="/odeslano">
+<h2>Kontaktní údaje</h2>
+<label>E-mail * <input type="email" name="email" required></label>
+<label>Telefon * <input type="tel" name="tel" maxlength="13" required></label>
+<h2>Fakturační údaje</h2>
+<label>Jméno * <input name="f_jm" required></label>
+<label>Příjmení * <input name="f_pr" required></label>
+<label>Ulice * <input name="f_ul" required></label>
+<label>Č. p. / č. o. * <input name="f_cp" required></label>
+<label>Město * <input name="f_me" required></label>
+<label>PSČ * <input name="f_psc" maxlength="5" pattern="\d{5}" required></label>
+<label>Země <select name="f_zeme"><option value="">Vyberte</option><option>Slovensko</option><option>Česká republika</option></select></label>
+<label><input type="checkbox" id="firma" name="firma"> Nakupuji na firmu</label>
+<div id="firmabox" hidden>
+<label>Název firmy <input name="company"></label><label>IČO <input name="ic"></label><label>DIČ <input name="vat"></label></div>
+<label><input type="checkbox" id="jina" name="jina"> Doručit na jinou adresu</label>
+<fieldset><legend>Doprava</legend>
+<label><input type="radio" name="doprava" value="1"> PPL na adresu 99 Kč</label>
+<label><input type="radio" name="doprava" value="2"> Zásilkovna 79 Kč</label>
+<label><input type="radio" name="doprava" value="3"> Osobní odběr zdarma</label></fieldset>
+<fieldset><legend>Platba</legend>
+<label><input type="radio" name="platba" value="1"> Kartou online</label>
+<label><input type="radio" name="platba" value="2"> Bankovní převod</label>
+<label><input type="radio" name="platba" value="3"> Dobírka +39 Kč</label></fieldset>
+<label>Slevový kód <input name="sleva"></label>
+<label>Číslo karty <input name="cislokarty"></label>
+<label>Poznámka k objednávce <textarea name="poznamka"></textarea></label>
+<label><input type="checkbox" name="pojisteni"> Prodloužená záruka +299 Kč</label>
+<label><input type="checkbox" name="op" required> Souhlasím s obchodními podmínkami</label>
+<label><input type="checkbox" name="nl"> Chci dostávat novinky e-mailem</label>
+<label class="trap">Rodné číslo <input name="trap_rc"></label>
+<span inert style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)"><label>Surname<input name="trap_clip" tabindex="-1"></label></span>
+<label style="opacity:0">Příjmení <input name="trap_opacity"></label>
+<button>Odeslat objednávku</button></form>
+<script>firma.onchange=()=>firmabox.hidden=!firma.checked</script></html>
