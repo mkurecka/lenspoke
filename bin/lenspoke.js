@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import * as core from "../core.js";
 import { chat, connect } from "../model.js";
-import { fillInBrowser, showProfile } from "../fill-browser.js";
-import { installExtension } from "../native.js";
+import { fillInBrowser, openWindow, showProfile } from "../fill-browser.js";
+import { installApp, installExtension } from "../native.js";
 import { install } from "../agents.js";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
@@ -113,7 +113,9 @@ for s in segments:
 
 async function main([mode, source, ...words]) {
   if (mode === "setup" && source === "extension") return installExtension();
+  if (mode === "setup" && source === "app") return installApp();
   if (mode === "setup") return install(source);
+  if (mode === "open") return openWindow(source);
   if (mode === "profile") return showProfile();
   if (mode === "fill") return fillInBrowser([source, ...words]);
   if (!mode || ["-h", "--help"].includes(mode)) {
@@ -123,6 +125,8 @@ lenspoke video FILE [question]
 lenspoke fill URL ["instruction"] [--shot FILE] [--close]   fill a form from your profile, never submits
 lenspoke profile   show which profile fields are filled in
 lenspoke setup [all|claude|codex]
+lenspoke open [URL]   Chrome window with the fill button ready
+lenspoke setup app   Lenspoke icon on the desktop (macOS), opens that window
 lenspoke setup extension   button in your own Chrome`);
     return;
   }

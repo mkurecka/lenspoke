@@ -42,6 +42,8 @@ In your own Chrome, with your cart and logins (macOS):
 2. Open the extension, choose **Moje údaje** and save your details. They stay in `~/.lenspoke/profile.json` on this computer, readable only by your account.
 3. On any form click the extension or press Alt+Shift+F, optionally write what you want ("objednávka na firmu, doprava PPL, platba převodem") and click **Vyplnit**. Repeat on the next checkout step.
 
+Without touching your own Chrome: `lenspoke setup app` puts a Lenspoke icon on the desktop. It opens a separate Chrome window with the button already loaded (also `lenspoke open`). Carts and logins made there stay there.
+
 From a terminal, in a separate lasting Chrome window that waits for you:
 
 ```sh

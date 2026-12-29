@@ -18,6 +18,7 @@ export function stableNode(path = process.execPath, exists = existsSync) {
 
 export function installExtension(
   dir = join(homedir(), "Library/Application Support/Google/Chrome/NativeMessagingHosts"),
+  quiet = false,
 ) {
   mkdirSync(HOME, { recursive: true, mode: 0o700 });
   const wrapper = join(HOME, "native-host.sh");
@@ -37,6 +38,28 @@ export function installExtension(
       allowed_origins: [`chrome-extension://${EXTENSION_ID}/`],
     }, null, 2),
   );
+  if (quiet) return;
   console.log(`Hotovo. V Chrome otevři chrome://extensions, zapni „Režim pro vývojáře“, klikni na „Načíst rozbalené“ a vyber složku:
 ${fileURLToPath(new URL("./extension", import.meta.url))}`);
+}
+
+// A double-clickable app that opens the Lenspoke window.
+export function installApp(parent = join(homedir(), "Desktop")) {
+  const app = join(parent, "Lenspoke.app");
+  const bin = join(app, "Contents/MacOS");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(app, "Contents/Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Lenspoke</string>
+<key>CFBundleIdentifier</key><string>cz.lenspoke.window</string>
+<key>CFBundleExecutable</key><string>lenspoke</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+`);
+  const script = fileURLToPath(new URL("./bin/lenspoke.js", import.meta.url));
+  writeFileSync(join(bin, "lenspoke"), `#!/bin/sh\nexec ${quote(stableNode())} ${quote(script)} open >>"$HOME/.lenspoke/window.log" 2>&1\n`);
+  chmodSync(join(bin, "lenspoke"), 0o755);
+  console.log(app);
 }
